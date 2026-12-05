@@ -59,7 +59,8 @@ details summary{cursor:pointer;font-weight:600}
     <label for="du">Due date</label><input id="du" type="date">
     <label>Payment options on invoice</label>
     <div class="chk"><label><input type="checkbox" id="pm" checked> M-Pesa</label><label><input type="checkbox" id="pa"> Airtel Money</label><label><input type="checkbox" id="pb" checked> Bank</label></div>
-    <div class="btns"><button class="p" id="save">Save invoice</button><button id="print">Print / Save as PDF</button><button id="copy">Copy message</button><button id="clr">Clear</button><button id="install" hidden>Install app</button></div>
+    <div class="btns"><button class="p" id="save">Save invoice</button><button id="print">Print / Save as PDF</button><button id="copy">Copy message</button><button id="clr">Clear</button><button id="install" hidden>Install app</button><button id="dl">Download app file</button></div>
+    <div style="color:var(--muted);font-size:12px;margin-top:8px">The download is a single file you can open offline from your device, with no internet needed.</div>
   </div>
   <div class="card" style="margin-top:16px">
     <details id="settings"><summary>Business settings</summary>
@@ -141,6 +142,9 @@ $('rmlogo').onclick=()=>{LOGO='';store.set('inv_logo','');$('s_logo').value='';d
 fresh();drawHist();
 if(!S.name)$('settings').open=true;
 $('print').onclick=()=>window.print();
+$('dl').onclick=async()=>{try{const r=await fetch(location.href.split('#')[0].split('?')[0],{cache:'no-store'});const t=await r.text();
+  const u=URL.createObjectURL(new Blob([t],{type:'text/html'}));const a=document.createElement('a');a.href=u;a.download='invoice-generator.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Downloading invoice-generator.html')}
+  catch(e){const a=document.createElement('a');a.href='index.html';a.download='invoice-generator.html';a.click()}};
 let deferred=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});
 $('install').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('install').hidden=true};
