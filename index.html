@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Invoice Generator</title>
+<meta name="theme-color" content="#5b1fb5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f4f8;--card:#fff;--text:#1d1b24;--muted:#6b6878;--line:#dcd9e4;--brand:#5b1fb5;--brandtext:#fff;--ok:#1a7f4b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#15131b;--card:#201d29;--text:#efedf5;--muted:#a19dae;--line:#383446;--brand:#9b6dff;--brandtext:#15131b;--ok:#4cc38a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#15131b;--card:#201d29;--text:#efedf5;--muted:#a19dae;--line:#383446;--brand:#9b6dff;--brandtext:#15131b;--ok:#4cc38a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*:before,*:after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:900px){main{grid-template-columns:380px 1fr;align-items:start}}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 3px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}.chk label{display:flex;align-items:center;gap:6px;margin:0;font-size:14px;color:var(--text)}.chk input{width:auto}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:9px 12px;cursor:pointer}
+button.p{background:var(--brand);color:var(--brandtext);border-color:var(--brand);font-weight:600}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+details summary{cursor:pointer;font-weight:600}
+.hist{list-style:none;margin:0;padding:0}.hist li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.hist small{color:var(--muted);display:block}.paid{color:var(--ok);font-weight:600}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+.paper{background:#fff;color:#1d1b24;border:1px solid var(--line);border-radius:6px;padding:28px;max-width:100%;overflow-x:auto}
+.paper img.logo{display:block;margin:0 auto 14px;max-height:120px;max-width:70%}
+.paper h3{margin:0 0 12px;text-align:center;font-size:24px;letter-spacing:3px;color:#5b1fb5}
+.paper h4{margin:20px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#5b1fb5}
+.paper table{width:100%;border-collapse:collapse;font-size:13px}
+.paper th,.paper td{border:1px solid #dcd9e4;padding:7px 8px;text-align:left;vertical-align:top}
+.paper th{background:#efe9fa}.paper .r{text-align:right}.paper .big{font-size:15px;font-weight:700}
+.paper .foot{margin-top:18px;text-align:center;font-size:12px;color:#555;border-top:1px solid #dcd9e4;padding-top:10px}
+@media print{body{background:#fff}.no-print{display:none!important}main{display:block;padding:0}.paper{border:0;padding:0}}
+</style>
+</head>
+<body>
+<main>
+<section class="no-print">
+  <div class="card">
+    <h1>Invoice generator</h1>
+    <div style="color:var(--muted);font-size:13px">Fill in the details. The invoice updates as you type.</div>
+    <label for="inv">Invoice number</label><input id="inv">
+    <label for="cn">Client name</label><input id="cn" placeholder="e.g. Jane Wanjiku">
+    <label for="cp">Client phone</label><input id="cp" inputmode="tel" placeholder="0722 000 000">
+    <label for="ds">Description</label><input id="ds" placeholder="e.g. Services – December 2026">
+    <label for="am">Amount (KES)</label><input id="am" inputmode="decimal" placeholder="10000">
+    <div class="row"><div><label for="id">Issue date</label><input id="id" type="date"></div><div><label for="dd">Due in (days)</label><input id="dd" type="number" min="0" value="2"></div></div>
+    <label for="du">Due date</label><input id="du" type="date">
+    <label>Payment options on invoice</label>
+    <div class="chk"><label><input type="checkbox" id="pm" checked> M-Pesa</label><label><input type="checkbox" id="pa"> Airtel Money</label><label><input type="checkbox" id="pb" checked> Bank</label></div>
+    <div class="btns"><button class="p" id="save">Save invoice</button><button id="print">Print / Save as PDF</button><button id="copy">Copy message</button><button id="clr">Clear</button><button id="install" hidden>Install app</button></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <details id="settings"><summary>Business settings</summary>
+      <div style="color:var(--muted);font-size:12px;margin-top:6px">Saved only on this device. Nothing is sent anywhere.</div>
+      <label for="s_name">Business name</label><input id="s_name">
+      <label for="s_tag">Tagline</label><input id="s_tag">
+      <div class="row"><div><label for="s_phone">Phone</label><input id="s_phone"></div><div><label for="s_email">Email</label><input id="s_email"></div></div>
+      <div class="row"><div><label for="s_mpesa">M-Pesa number</label><input id="s_mpesa"></div><div><label for="s_mname">M-Pesa name</label><input id="s_mname"></div></div>
+      <div class="row"><div><label for="s_airtel">Airtel Money number</label><input id="s_airtel"></div><div><label for="s_aname">Airtel name</label><input id="s_aname"></div></div>
+      <div class="row"><div><label for="s_bank">Bank</label><input id="s_bank"></div><div><label for="s_bname">Account name</label><input id="s_bname"></div></div>
+      <label for="s_bno">Account number</label><input id="s_bno">
+      <label for="s_next">Next invoice number</label><input id="s_next" type="number" min="1">
+      <label for="s_logo">Logo (optional)</label><input id="s_logo" type="file" accept="image/*">
+      <div class="btns"><button id="rmlogo">Remove logo</button></div>
+    </details>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Saved invoices</h2><ul class="hist" id="hist"></ul><div id="tot" style="font-size:13px;color:var(--muted);margin-top:8px"></div>
+  <div style="font-size:12px;color:var(--muted);margin-top:6px">Saved in this browser only.</div></div>
+</section>
+<section><div class="paper" id="paper"></div></section>
+</main>
+<div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const DEF={name:'',tag:'',phone:'',email:'',mpesa:'',mname:'',airtel:'',aname:'',bank:'',bname:'',bno:'',next:1};
+let S=Object.assign({},DEF,store.get('inv_settings',{}));
+let H=store.get('inv_hist',[]);
+let LOGO=store.get('inv_logo','');
+const KEYS={name:'s_name',tag:'s_tag',phone:'s_phone',email:'s_email',mpesa:'s_mpesa',mname:'s_mname',airtel:'s_airtel',aname:'s_aname',bank:'s_bank',bname:'s_bname',bno:'s_bno',next:'s_next'};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>'INV-'+String(n).padStart(3,'0');
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{const p=(s||'').split('-').map(Number);return p.length===3&&p[0]?new Date(p[0],p[1]-1,p[2]):null};
+const long=s=>{const d=parse(s);return d?d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'—'};
+const money=n=>(Number(n)||0).toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});
+function phone(n){let d=String(n||'').replace(/\D/g,'');if(!d)return '';if(d.startsWith('254'))d=d.slice(3);else if(d.startsWith('0'))d=d.slice(1);return d.length===9?'+254 '+d.slice(0,3)+' '+d.slice(3,6)+' '+d.slice(6):String(n)}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
+function setDue(){const d=parse($('id').value);if(d){d.setDate(d.getDate()+(parseInt($('dd').value,10)||0));$('du').value=iso(d)}}
+function cur(){return{inv:$('inv').value,cn:$('cn').value,cp:$('cp').value,ds:$('ds').value,am:parseFloat($('am').value)||0,id:$('id').value,du:$('du').value,pm:$('pm').checked,pa:$('pa').checked,pb:$('pb').checked}}
+function paperHTML(v){
+  const pay=[];
+  if(v.pm&&S.mpesa){pay.push(['M-Pesa (Send Money)',phone(S.mpesa)]);if(S.mname)pay.push(['Registered name',S.mname])}
+  if(v.pa&&S.airtel){pay.push(['Airtel Money (Send Money)',phone(S.airtel)]);if(S.aname)pay.push(['Registered name',S.aname])}
+  if(v.pb&&S.bno)pay.push(['Bank transfer','Bank: '+S.bank],['','Account name: '+S.bname],['','Account number: '+S.bno]);
+  return (LOGO?'<img class="logo" src="'+LOGO+'" alt="Logo">':'')+
+  '<h3>INVOICE</h3><table><tr><th>Invoice no.</th><th>Issue date</th><th>Due date</th><th>Amount due</th></tr><tr><td>'+esc(v.inv)+'</td><td>'+long(v.id)+'</td><td>'+long(v.du)+'</td><td><b>KES '+money(v.am)+'</b></td></tr></table>'+
+  '<h4>Billing details</h4><table><tr><th>Billed by</th><th>Billed to</th></tr><tr><td><b>'+esc(S.name||'Your business name')+'</b>'+[phone(S.phone),S.email].filter(Boolean).map(x=>'<br>'+esc(x)).join('')+'</td><td><b>'+esc(v.cn||'Client name')+'</b><br>'+esc(phone(v.cp))+'</td></tr></table>'+
+  '<h4>Services</h4><table><tr><th>#</th><th>Description</th><th class="r">Qty</th><th class="r">Unit price (KES)</th><th class="r">Amount (KES)</th></tr><tr><td>1</td><td>'+esc(v.ds||'Description')+'</td><td class="r">1</td><td class="r">'+money(v.am)+'</td><td class="r">'+money(v.am)+'</td></tr><tr><td colspan="4" class="r"><b>Total due</b></td><td class="r big">'+money(v.am)+'</td></tr></table>'+
+  (pay.length?'<h4>Payment information</h4><table><tr><th>Method</th><th>Details</th></tr>'+pay.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')+'</table>':'')+
+  '<p style="font-size:13px"><b>Terms:</b> Payment due by '+long(v.du)+'. Please send a message with the invoice number '+esc(v.inv)+' after paying.</p>'+
+  '<div class="foot"><b>Thank you for your business.</b><br>'+[esc(S.name),S.tag?'<i>'+esc(S.tag)+'</i>':'',esc(phone(S.phone)),esc(S.email)].filter(Boolean).join(' · ')+'</div>';
+}
+function draw(){$('paper').innerHTML=paperHTML(cur())}
+function drawHist(){
+  $('hist').innerHTML=H.length?H.map((h,i)=>'<li><div><b>'+esc(h.inv)+'</b> · '+esc(h.cn||'—')+'<small>KES '+money(h.am)+' · due '+long(h.du)+'</small></div><div><button data-o="'+i+'">Open</button> <button data-p="'+i+'" class="'+(h.paid?'paid':'')+'">'+(h.paid?'Paid':'Mark paid')+'</button> <button data-d="'+i+'" aria-label="Delete">✕</button></div></li>').join(''):'<li style="border:0;color:var(--muted)">No invoices saved yet.</li>';
+  const o=H.filter(h=>!h.paid).reduce((a,h)=>a+h.am,0);$('tot').textContent=H.length?'Unpaid total: KES '+money(o):'';
+}
+function load(v){['inv','cn','cp','ds','id','du'].forEach(k=>$(k).value=v[k]||'');$('am').value=v.am||'';$('pm').checked=!!v.pm;$('pa').checked=!!v.pa;$('pb').checked=!!v.pb;draw()}
+function fresh(){const t=new Date();load({inv:pad(S.next),cn:'',cp:'',ds:'',am:'',id:iso(t),du:'',pm:true,pa:false,pb:true});$('dd').value=2;setDue();draw()}
+function saveSettings(){Object.keys(KEYS).forEach(k=>{S[k]=k==='next'?(parseInt($(KEYS[k]).value,10)||1):$(KEYS[k]).value});store.set('inv_settings',S);draw()}
+Object.keys(KEYS).forEach(k=>{$(KEYS[k]).value=S[k];$(KEYS[k]).addEventListener('input',saveSettings)});
+['inv','cn','cp','ds','am','du','pm','pa','pb'].forEach(k=>$(k).addEventListener('input',draw));
+['id','dd'].forEach(k=>$(k).addEventListener('input',()=>{setDue();draw()}));
+$('save').onclick=()=>{const v=cur();if(!v.cn||!v.am){toast('Add a client name and amount');return}
+  H.unshift(v);store.set('inv_hist',H);const m=String(v.inv).match(/(\d+)$/);if(m)S.next=Math.max(S.next,parseInt(m[1],10)+1);
+  store.set('inv_settings',S);$('s_next').value=S.next;drawHist();toast('Saved '+v.inv);fresh()};
+$('clr').onclick=fresh;
+$('copy').onclick=()=>{const v=cur(),p=[];if(v.pm)p.push('M-Pesa '+phone(S.mpesa)+' ('+S.mname+')');if(v.pa)p.push('Airtel Money '+phone(S.airtel)+' ('+S.aname+')');if(v.pb)p.push(S.bank+', '+S.bname+', A/c '+S.bno);
+  const t='Hello '+(v.cn||'')+', invoice '+v.inv+' from '+S.name+' for KES '+money(v.am)+(v.ds?' ('+v.ds+')':'')+' is due by '+long(v.du)+'.\nPay via: '+p.join(' or ')+'.\nPlease send a message with the invoice number after paying. Thank you.';
+  try{navigator.clipboard.writeText(t).then(()=>toast('Message copied'),()=>toast('Copy not allowed here'))}catch(e){toast('Copy not allowed here')}};
+$('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.o!==undefined)load(H[b.dataset.o]);
+  if(b.dataset.p!==undefined){H[b.dataset.p].paid=!H[b.dataset.p].paid;store.set('inv_hist',H)}
+  if(b.dataset.d!==undefined){H.splice(b.dataset.d,1);store.set('inv_hist',H)}drawHist()});
+$('s_logo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,600/im.width),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);LOGO=c.toDataURL('image/png');store.set('inv_logo',LOGO);draw();toast('Logo added')};im.src=r.result};r.readAsDataURL(f)});
+$('rmlogo').onclick=()=>{LOGO='';store.set('inv_logo','');$('s_logo').value='';draw();toast('Logo removed')};
+fresh();drawHist();
+if(!S.name)$('settings').open=true;
+$('print').onclick=()=>window.print();
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});
+$('install').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('install').hidden=true};
+if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
